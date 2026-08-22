@@ -1,0 +1,24 @@
+# Composer
+/php/vendor/
+composer.phar
+
+# Cấu hình cục bộ / bí mật
+.env
+.env.local
+
+# Log & file tạm
+*.log
+*.cache
+/php/storage/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.suo
+*.user
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

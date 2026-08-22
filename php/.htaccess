@@ -1,0 +1,12 @@
+# Laragon / Apache: đưa mọi request không phải file tĩnh về index.php
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# Chặn truy cập trực tiếp vào mã nguồn / vendor
+<FilesMatch "\.(json|lock)$">
+    Require all denied
+</FilesMatch>

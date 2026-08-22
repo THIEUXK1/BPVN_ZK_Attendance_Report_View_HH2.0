@@ -1,0 +1,93 @@
+# .claudeignore — giảm nhiễu & tiết kiệm token khi quét dự án
+# Quan trọng nhất với repo này: php/vendor/ chiếm >95% số file.
+
+# ===== Phụ thuộc (dependencies) =====
+php/vendor/
+vendor/
+node_modules/
+bower_components/
+
+# ===== Lock / manifest sinh tự động =====
+composer.lock
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+*.phar
+
+# ===== Build / output =====
+dist/
+build/
+out/
+.next/
+.nuxt/
+.parcel-cache/
+.turbo/
+public/build/
+php/storage/
+storage/
+bin/
+obj/
+
+# ===== Cache & báo cáo =====
+.cache/
+coverage/
+.nyc_output/
+.phpunit.result.cache
+.php-cs-fixer.cache
+.phpstan.cache
+.psalm/
+
+# ===== Log & file tạm =====
+*.log
+*.cache
+*.tmp
+*.bak
+*.swp
+*~
+
+# ===== Bí mật / cấu hình cục bộ =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ===== IDE / OS =====
+.vs/
+.idea/
+.vscode/
+*.suo
+*.user
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ===== Git =====
+.git/
+
+# ===== Nhị phân & tài sản nặng =====
+*.zip
+*.rar
+*.7z
+*.gz
+*.xlsx
+*.xls
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.ico
+*.woff
+*.woff2
+*.ttf
+*.eot
+*.mp4
+*.bak.sql
+*.mdf
+*.ldf
+
+# ===== Tài sản front-end đã minify =====
+*.min.js
+*.min.css
+*.map
