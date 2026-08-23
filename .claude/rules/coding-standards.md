@@ -35,9 +35,11 @@
 | Pattern | Nơi dùng | Ghi chú |
 |---|---|---|
 | Front Controller | `php/index.php` | mọi request vào một cửa |
-| Repository | `App\AttendanceRepository` | **toàn bộ** SQL sống ở đây |
+| Repository | `App\Repositories\AttendanceRepository` | **toàn bộ** SQL sống ở đây |
 | Singleton (kết nối) | `App\Database::connection()` | một PDO cho mỗi request |
-| Strategy tĩnh | `App\ShiftClassifier` | nguồn sự thật duy nhất về phân loại ca — web và Excel dùng chung |
+| Singleton (cấu hình) | `App\Config` | `config.php` nạp đúng một lần cho mỗi request |
+| Cache-aside | `App\Support\FileCache` | đệm file cho `range()`/`daily()`: kỳ đang chạy 60s, kỳ đã khép 7 ngày |
+| Strategy tĩnh | `App\Services\ShiftClassifier` | nguồn sự thật duy nhất về phân loại ca — web và Excel dùng chung |
 | Template / render buffer | `render()` + `view()` | `ob_start()` bọc file view |
 
 **Chống lặp:** một quy tắc nghiệp vụ chỉ được viết ở **một** nơi. Nếu web và Excel cần cùng kết quả,

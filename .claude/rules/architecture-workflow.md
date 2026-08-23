@@ -30,10 +30,11 @@ Không framework, không DI container, không ORM. Autoload PSR-4: `App\` → `p
 - Đặt file PHP nghiệp vụ ngoài `php/src/`, hoặc file view ngoài `php/views/`.
 - Tạo thư mục mới ở gốc dự án mà không cập nhật bảng này trước.
 
-> **Hiện trạng vs mục tiêu:** hôm nay `src/` còn phẳng (`AttendanceRepository.php`,
-> `ShiftClassifier.php`, `AttendanceExcelExporter.php`, `Database.php`) và `index.php` còn chứa
-> `summarize()`. Việc tách về đúng thư mục nằm ở Phase 2 —
-> xem [`phase1-core-features.md`](../plans/phase1-core-features.md). **Code mới viết theo bảng trên ngay từ đầu.**
+> **Hiện trạng (2026-08-23):** đã tách xong theo bảng trên. `src/Controllers/` (5 controller),
+> `src/Repositories/AttendanceRepository.php`, `src/Services/` (các Presenter, `ShiftClassifier`,
+> 2 Exporter, `AuthService`), `src/Support/` (`helpers.php` nạp qua Composer `autoload.files`,
+> `FileCache.php`), hạ tầng ở `src/Config.php` + `src/Database.php`. `index.php` chỉ còn bảng
+> `$routes` (path => closure) và lớp chặn xác thực.
 
 ## 3. Quy tắc View & Tương tác Web
 

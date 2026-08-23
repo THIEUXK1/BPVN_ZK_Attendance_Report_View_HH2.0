@@ -45,7 +45,7 @@ Công cụ nội bộ (BPVN / HoaiHoaiHR) **đọc** dữ liệu chấm công t�
 
 | Hạng mục | Trạng thái |
 |---|---|
-| "Quản lý nhân sự" (link chết trong sidebar) | Chưa quyết làm hay gỡ |
+| "Tiện ích" (trước là "Quản lý nhân sự") | Đã dựng khung menu con (2026-08-23) — **4 mục con chưa có route**, cần quyết làm mục nào trước. Tiện ích phim đã thử rồi gỡ bỏ |
 | Đăng nhập / phân quyền người dùng | Chưa có, chưa được yêu cầu |
 | Sửa/nhập dữ liệu chấm công thủ công | **Ngoài phạm vi** — ứng dụng là read-only |
 | Tính lương, tính công, tính OT thành tiền | Ngoài phạm vi |

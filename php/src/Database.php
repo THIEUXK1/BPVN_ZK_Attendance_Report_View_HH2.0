@@ -16,7 +16,7 @@ final class Database
             return self::$pdo;
         }
 
-        $config = (require __DIR__ . '/../config.php')['db'];
+        $config = Config::db();
 
         $dsn = sprintf(
             'sqlsrv:Server=%s;Database=%s;Encrypt=%d;TrustServerCertificate=%d',

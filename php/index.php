@@ -3,147 +3,80 @@ declare(strict_types=1);
 
 require __DIR__ . '/vendor/autoload.php';
 
-use App\AttendanceExcelExporter;
-use App\AttendanceRepository;
+use App\Controllers\AuthController;
+use App\Controllers\DailyController;
+use App\Controllers\DashboardController;
+use App\Controllers\ExportController;
+use App\Controllers\GridController;
+use App\Services\AuthService;
 
 mb_internal_encoding('UTF-8');
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 
-/** Thư mục gốc của ứng dụng khi chạy trong sub-folder (vd: /BPVN.../php). */
-function base_path(): string
-{
-    static $base = null;
-    if ($base === null) {
-        $base = rtrim(strtr(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '\\', '/'), '/');
-    }
-    return $base;
-}
+const ROUTE_PREFIX = '/ZK_Attendance_Report_View';
 
-function url(string $path): string
-{
-    return base_path() . $path;
-}
+/** Những đường dẫn xem được khi chưa đăng nhập. */
+const PUBLIC_PATHS = [ROUTE_PREFIX . '/Login', ROUTE_PREFIX . '/Api/Login'];
 
-function render(string $view, array $data = []): string
-{
-    extract($data, EXTR_SKIP);
-    ob_start();
-    require __DIR__ . '/views/' . $view . '.php';
-    return (string) ob_get_clean();
-}
-
-function view(string $viewName, array $data = []): void
-{
-    $content = render($viewName, $data);
-    echo render('layout', ['content' => $content] + $data);
-}
-
-/** Đọc tham số ngày dạng yyyy-mm-dd từ query string. */
-function date_param(string $name): ?DateTimeImmutable
-{
-    $raw = trim((string) ($_GET[$name] ?? ''));
-    if ($raw === '') {
-        return null;
-    }
-
-    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
-
-    return $date instanceof DateTimeImmutable ? $date : null;
-}
-
-/**
- * Đếm nhanh số người và số lượt theo từng loại ca, để hiển thị ở đầu trang.
- *
- * @param array<int, array<string, mixed>> $rows
- * @return array{people: int, shifts: array<string, int>}
- */
-function summarize(array $rows): array
-{
-    $people = [];
-    $shifts = [];
-
-    foreach ($rows as $row) {
-        $ssn = (string) $row['SSN'];
-        $people[$ssn] = true;
-
-        $checktime = $row['CHECKTIME'] instanceof DateTimeInterface
-            ? $row['CHECKTIME']
-            : new DateTimeImmutable((string) $row['CHECKTIME']);
-
-        $label = App\ShiftClassifier::classify($ssn, $checktime)['label'];
-        if ($label !== '') {
-            $shifts[$label] = ($shifts[$label] ?? 0) + 1;
-        }
-    }
-
-    return ['people' => count($people), 'shifts' => $shifts];
-}
-
-// ================= Router =================
-$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$path = rawurldecode($path);
+// ================= Đường dẫn =================
+$path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 
 $base = base_path();
 if ($base !== '' && str_starts_with($path, $base)) {
     $path = substr($path, strlen($base));
 }
 $path = '/' . trim($path, '/');
-// Cho phép gọi thẳng /index.php
-if ($path === '/index.php') {
-    $path = '/';
+$path = $path === '/index.php' ? '/' : $path; // cho phép gọi thẳng /index.php
+
+// ================= Xác thực =================
+$auth = new AuthService();
+$auth->start();
+auth_service($auth);
+
+if (!in_array($path, PUBLIC_PATHS, true) && !$auth->check()) {
+    if (str_starts_with($path, ROUTE_PREFIX . '/Api/')) {
+        // Endpoint JSON trả 401 để JavaScript biết đường hiện thông báo
+        json_response(['error' => 'Bạn chưa đăng nhập.'], 401);
+        exit;
+    }
+
+    $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
+    $next  = $path === '/' ? '' : $path . ($query !== '' ? '?' . $query : '');
+    redirect(ROUTE_PREFIX . '/Login' . ($next !== '' ? '?next=' . rawurlencode($next) : ''));
+    exit;
 }
 
-switch ($path) {
-    // Chuyển hướng trang chủ, giống app.MapGet("/") bên .NET
-    case '/':
-        header('Location: ' . url('/ZK_Attendance_Report_View/HoaiHoai'), true, 302);
-        break;
+// ================= Router =================
+// Chỉ điều phối: mọi xử lý nằm trong App\Controllers.
+$routes = [
+    ROUTE_PREFIX . '/Login'                  => fn () => (new AuthController($auth))->login(),
+    ROUTE_PREFIX . '/Api/Login'              => fn () => (new AuthController($auth))->apiLogin(),
+    ROUTE_PREFIX . '/Logout'                 => fn () => (new AuthController($auth))->logout(),
+    ROUTE_PREFIX . '/HoaiHoai'               => fn () => (new DashboardController())->home(),
+    ROUTE_PREFIX . '/Api/Home'               => fn () => (new DashboardController())->apiHome(),
+    ROUTE_PREFIX . '/Api/Home/Day'           => fn () => (new DashboardController())->apiDay(),
+    ROUTE_PREFIX . '/Logo'                   => fn () => (new DashboardController())->logo(),
+    ROUTE_PREFIX . '/Daily'                  => fn () => (new DailyController())->index(),
+    ROUTE_PREFIX . '/Api/Daily'              => fn () => (new DailyController())->api(),
+    ROUTE_PREFIX . '/Grid'                   => fn () => (new GridController())->index(),
+    ROUTE_PREFIX . '/Api/Grid'               => fn () => (new GridController())->api(),
+    ROUTE_PREFIX . '/IndexA'                 => fn () => (new ExportController())->form(),
+    ROUTE_PREFIX . '/Grid/ExportExcel'       => fn () => (new ExportController())->grid(),
+    ROUTE_PREFIX . '/Attendance/ExportExcel' => fn () => (new ExportController())->attendance(),
+    // Giống app.MapGet("/") bên .NET
+    '/'                                      => fn () => redirect(ROUTE_PREFIX . '/HoaiHoai'),
+];
 
-    case '/ZK_Attendance_Report_View/HoaiHoai':
-        view('home', ['title' => '🌱 Hoài Hoài siêu đẹp']);
-        break;
-
-    case '/ZK_Attendance_Report_View/IndexA':
-        view('report', ['title' => 'IndexA', 'active' => 'export', 'error' => $_GET['error'] ?? null]);
-        break;
-
-    // Xem trực tiếp chấm công của một ngày, không cần tải file
-    case '/ZK_Attendance_Report_View/Daily':
-        $date    = date_param('date') ?? new DateTimeImmutable('today');
-        $keyword = trim((string) ($_GET['q'] ?? ''));
-        $rows    = [];
-        $error   = null;
-
-        try {
-            $rows = (new AttendanceRepository())->daily($date, $keyword);
-        } catch (Throwable $e) {
-            error_log('Daily view failed: ' . $e->getMessage());
-            $error = 'Không đọc được dữ liệu: ' . $e->getMessage();
-        }
-
-        view('daily', [
-            'active'  => 'daily',
-            'title'   => 'Chấm công ngày ' . $date->format('d/m/Y'),
-            'date'    => $date,
-            'keyword' => $keyword,
-            'rows'    => $rows,
-            'summary' => summarize($rows),
-            'error'   => $error,
-        ]);
-        break;
-
-    case '/ZK_Attendance_Report_View/Attendance/ExportExcel':
-        try {
-            $rows = (new AttendanceRepository())->report(date_param('fromDate'), date_param('toDate'));
-            (new AttendanceExcelExporter())->export($rows, date_param('fromDate'), date_param('toDate'));
-        } catch (Throwable $e) {
-            error_log('ExportExcel failed: ' . $e->getMessage());
-            header('Location: ' . url('/ZK_Attendance_Report_View/IndexA')
-                . '?error=' . rawurlencode('Không xuất được Excel: ' . $e->getMessage()), true, 302);
-        }
-        break;
-
-    default:
+try {
+    if (!isset($routes[$path])) {
         http_response_code(404);
         echo '404 - Not Found';
+        return;
+    }
+
+    $routes[$path]();
+} catch (Throwable $e) {
+    error_log('Request failed (' . $path . '): ' . $e->getMessage());
+    http_response_code(500);
+    echo 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 }

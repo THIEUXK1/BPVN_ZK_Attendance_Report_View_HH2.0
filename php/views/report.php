@@ -1,53 +1,39 @@
-<!-- Tiêu đề căn giữa, bo tròn, bóng nhẹ -->
-<h1 style="border: 2px solid #4CAF50;
-           background-color: rgba(76, 175, 80, 0.1);
-           padding: 20px;
-           text-align: center;
-           border-radius: 12px;
-           margin-bottom: 30px;
-           font-size: 2.5rem;
-           box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
-    📊 Báo cáo chấm công
-</h1>
+<?php
+/** @var string|null $error */
+/** @var int $maxDays số ngày tối đa cho một lần xuất, do ExportController truyền vào */
+
+$today = (new DateTimeImmutable('today'))->format('Y-m-d');
+$monthStart = (new DateTimeImmutable('first day of this month'))->format('Y-m-d');
+$maxDays = $maxDays ?? 92;
+?>
+
+<div class="page-head">
+    <h1 class="page-title">📊 Xuất báo cáo chấm công</h1>
+    <p class="page-sub">Chọn khoảng ngày rồi tải file Excel</p>
+</div>
 
 <?php if (!empty($error)): ?>
-<div class="alert alert-danger" style="border-radius:12px;">
-    <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
-</div>
+<div class="note is-error"><?= e($error) ?></div>
 <?php endif; ?>
 
-<!-- Form lọc ngày và xuất Excel -->
-<form method="get" action="<?= url('/ZK_Attendance_Report_View/Attendance/ExportExcel') ?>"
-      class="row g-3 align-items-center p-4"
-      style="background-color: rgba(255, 255, 255, 0.8);
-             border: 2px solid #4CAF50;
-             padding: 25px;
-             border-radius: 12px;
-             box-shadow: 0 6px 12px rgba(0,0,0,0.1);">
-
-    <div class="col-auto" style="margin-bottom: 15px;">
-        <label for="fromDate" class="col-form-label"
-               style="font-weight: 600; color: #2e7d32;">Từ ngày:</label>
-        <input type="date" id="fromDate" name="fromDate" class="form-control"
-               style="border: 1px solid #4CAF50; border-radius: 8px; padding: 8px;
-                      transition: 0.3s;" />
+<form class="toolbar" method="get" action="<?= url('/ZK_Attendance_Report_View/Attendance/ExportExcel') ?>">
+    <div class="field">
+        <label for="fromDate">Từ ngày</label>
+        <input type="date" id="fromDate" name="fromDate" value="<?= e($monthStart) ?>" required>
     </div>
 
-    <div class="col-auto" style="margin-bottom: 15px;">
-        <label for="toDate" class="col-form-label"
-               style="font-weight: 600; color: #2e7d32;">Đến ngày:</label>
-        <input type="date" id="toDate" name="toDate" class="form-control"
-               style="border: 1px solid #4CAF50; border-radius: 8px; padding: 8px;
-                      transition: 0.3s;" />
+    <div class="field">
+        <label for="toDate">Đến ngày</label>
+        <input type="date" id="toDate" name="toDate" value="<?= e($today) ?>" required>
     </div>
 
-    <div class="col-auto">
-        <button type="submit" class="btn btn-success"
-                style="background-color: #4CAF50; color: white; border: none;
-                       border-radius: 8px; padding: 10px 20px; cursor: pointer;
-                       font-weight: 600; transition: 0.3s;">
-            📥 Tải file Excel
-        </button>
-    </div>
-
+    <button type="submit" class="btn-c is-primary">📥 Tải file Excel</button>
 </form>
+
+<div class="note">
+    File gồm 10 cột: SSN · Name · Check Time · Dept Name · Sensor ID · User ID · Date · Month/Year · Hour · Shift Type.
+    Ngày kết thúc được tính trọn cả ngày. Bắt buộc chọn đủ hai mốc ngày và mỗi lần xuất
+    tối đa <strong><?= e($maxDays) ?> ngày</strong> để không làm nặng máy chủ chấm công.
+    Muốn xem nhanh không cần tải file, dùng
+    <a href="<?= url('/ZK_Attendance_Report_View/Daily') ?>">Chấm công theo ngày</a>.
+</div>

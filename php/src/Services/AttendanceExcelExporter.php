@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App;
+namespace App\Services;
 
 use DateTimeImmutable;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -51,7 +51,6 @@ final class AttendanceExcelExporter
             $sheet->setCellValue([2, $row], $item['NAME']);
 
             $sheet->setCellValue([3, $row], ExcelDate::PHPToExcel($checktime));
-            $sheet->getStyle([3, $row])->getNumberFormat()->setFormatCode('yyyy-mm-dd hh:mm:ss');
 
             $sheet->setCellValue([4, $row], $item['DEPTNAME']);
             $sheet->setCellValueExplicit([5, $row], (string) ($item['SENSORID'] ?? ''), DataType::TYPE_STRING);
@@ -70,18 +69,26 @@ final class AttendanceExcelExporter
 
             $sheet->setCellValue([10, $row], $shift['label']);
 
-            // Kẻ bảng và căn lề
-            $rowStyle = $sheet->getStyle('A' . $row . ':' . $sheet->getCell([$lastColumn, $row])->getColumn() . $row);
-            $rowStyle->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-            $rowStyle->getAlignment()
-                ->setHorizontal(Alignment::HORIZONTAL_CENTER)
-                ->setVertical(Alignment::VERTICAL_CENTER);
-
             $row++;
         }
 
         // ================= Định dạng sheet chung =================
         $lastRow = max($row - 1, 1);
+        $lastColumnLetter = $sheet->getCell([$lastColumn, 1])->getColumn();
+
+        // Kẻ bảng và căn lề một lần cho cả vùng dữ liệu. Trước đây làm theo từng dòng,
+        // với báo cáo vài chục nghìn lượt quẹt thì số đối tượng style tạo ra là nguyên nhân
+        // chính làm chạm giới hạn RAM.
+        if ($lastRow > 1) {
+            $bodyStyle = $sheet->getStyle('A2:' . $lastColumnLetter . $lastRow);
+            $bodyStyle->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+            $bodyStyle->getAlignment()
+                ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+                ->setVertical(Alignment::VERTICAL_CENTER);
+
+            $sheet->getStyle('C2:C' . $lastRow)
+                ->getNumberFormat()->setFormatCode('yyyy-mm-dd hh:mm:ss');
+        }
         $sheet->setAutoFilter('A1:' . $sheet->getCell([$lastColumn, $lastRow])->getColumn() . $lastRow);
 
         for ($col = 1; $col <= $lastColumn; $col++) {
@@ -100,8 +107,18 @@ final class AttendanceExcelExporter
             header('Cache-Control: max-age=0');
         }
 
-        (new Xlsx($spreadsheet))->save('php://output');
+        // Đẩy hết buffer đang mở rồi mới ghi: file đi thẳng ra client, không giữ trong RAM
+        while (ob_get_level() > 0) {
+            ob_end_flush();
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        // File chỉ có dữ liệu thô, không công thức — bỏ bước tính lại cho nhẹ
+        $writer->setPreCalculateFormulas(false);
+        $writer->save('php://output');
+
         $spreadsheet->disconnectWorksheets();
+        unset($spreadsheet, $writer);
     }
 
     private function toDateTime(mixed $value): DateTimeImmutable

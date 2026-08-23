@@ -18,4 +18,35 @@ return [
     ],
     // Tên view trong SQL Server (có khoảng trắng nên phải bọc [])
     'view' => 'Attendance Report',
+
+    /**
+     * Tài khoản đăng nhập.
+     * CSDL ZKTime là read-only nên danh sách người dùng nằm ở cấu hình, không ở DB.
+     * Mật khẩu chỉ lưu dạng băm (password_hash). Đổi mật khẩu:
+     *   php -r "echo password_hash('mat-khau-moi', PASSWORD_DEFAULT);"
+     * rồi thay vào đây hoặc đặt biến môi trường ZK_ADMIN_PASSWORD_HASH.
+     */
+    'auth' => [
+        'users' => [
+            (getenv('ZK_ADMIN_USER') ?: 'thieuxk') => [
+                'name'          => 'Thiệu XK',
+                'role'          => 'admin',
+                // Mặc định: thieuxk
+                'password_hash' => getenv('ZK_ADMIN_PASSWORD_HASH')
+                    ?: '$2y$10$wJQrVdZQjJgy4.4puQjQJ.DFrehGR/eHAV/lizK8XOfTVodHtxyxy',
+            ],
+            // Khoá phải viết thường: AuthService::login() hạ chữ tên đăng nhập trước khi tra
+            'v241546' => [
+                'name'          => 'V241546',
+                'role'          => 'admin',
+                'password_hash' => getenv('ZK_V241546_PASSWORD_HASH')
+                    ?: '$2y$10$jezpxcz3PgZUf1mZPL973uwnBb0AyKVqNLgOfaFrz5Gb./NxY27YO',
+            ],
+        ],
+        // Đăng nhập một lần là nhớ mãi: cookie ghi nhớ sống 10 năm và được
+        // gia hạn mỗi lần vào lại, nên coi như không hết hạn.
+        'remember_days' => 3650,
+        // Khoá HMAC ký cookie ghi nhớ; tự sinh lần chạy đầu, đã .gitignore.
+        'secret_file'   => __DIR__ . '/storage/auth_secret.key',
+    ],
 ];
